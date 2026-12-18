@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yu's Noita Eye Encoder and Decoder</title>
+<meta name="claude:search" content="Yu's Noita Eye Encoder and Decoder: a small fan-made encoder and decoder for the Noita eye messages by Yu-1N-54N-17Y. Type text to get a pixel picture of eye glyphs, or type eyes with the numpad to read them, then save the picture as a PNG. The shuffle seed can be changed. Plain dark page with a pixel font.">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+body {
+  margin: 0;
+  background: #1b1714;
+  color: #e8e0d4;
+  font-family: Verdana, sans-serif;
+  font-size: 16px;
+}
+:root[data-theme=light] body { background: #eee8df; color: #222; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 20px 14px; }
+h1 { font-family: Silkscreen, monospace; font-weight: normal; color: #d9a43f; font-size: 38px; margin: 0; }
+.by { color: #999; margin: 2px 0 18px; }
+.tabs button { font-family: Silkscreen, monospace; padding: 10px 18px; border: 0; background: #2c2622; color: #aaa; cursor: pointer; }
+.tabs button.on { background: #d9a43f; color: #000; }
+.box { background: #2c2622; padding: 14px; margin-bottom: 14px; }
+:root[data-theme=light] .box, :root[data-theme=light] .tabs button { background: #fff; color: #222; }
+:root[data-theme=light] .tabs button.on { background: #d9a43f; }
+textarea { width: 100%; height: 110px; font-size: 16px; padding: 8px; background: #111; color: #eee; border: 1px solid #555; }
+:root[data-theme=light] textarea { background: #fafafa; color: #222; }
+#decIn { font-family: Consolas, monospace; height: 160px; letter-spacing: 1px; }
+button, select, input { font-size: 15px; }
+.btn { padding: 9px 14px; background: #444; color: #fff; border: 0; cursor: pointer; }
+.btn.gold { background: #d9a43f; color: #000; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0; }
+.small { font-size: 13px; color: #999; }
+.err { color: #e0604a; font-size: 14px; }
+.pic { overflow: auto; max-height: 70vh; padding: 6px; }
+.pic img { display: block; image-rendering: pixelated; }
+.prev { image-rendering: pixelated; border: 1px solid #555; }
+.plain { background: #111; padding: 8px; white-space: pre-wrap; word-break: break-word; }
+:root[data-theme=light] .plain { background: #f4f4f4; }
+.plain i { color: #e0604a; font-style: normal; }
+pre { overflow-x: auto; font-size: 14px; }
+footer { font-size: 13px; color: #888; border-top: 1px dashed #555; padding-top: 10px; }
+footer a { color: #d9a43f; }
+footer ul { padding-left: 18px; margin: 6px 0; }
+footer li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Yu's Noita Eye Encoder and Decoder</h1>
+<div class="by">by Yu-1N-54N-17Y</div>
+
+<div class="tabs"><button id="tEnc" class="on">encode</button><button id="tDec">decode</button></div>
+
+<div class="box" id="pEnc">
+  <textarea id="encIn" aria-label="text">Thank you for all you have done.</textarea>
+  <div class="err" id="encErr"></div>
+</div>
+
+<div class="box" id="pDec" hidden>
+  <label class="small"><input type="checkbox" id="spoil"> show the messages from the game (spoilers)</label>
+  <div class="row" id="presets" hidden></div>
+  <textarea id="decIn" aria-label="eyes"></textarea>
+  <div class="small">Use the numpad for easier input</div>
+  <div class="err" id="decErr"></div>
+</div>
+
+<div class="box">
+  <div class="row">
+    <label>size <input type="text" inputmode="numeric" id="scale" value="4" style="width:60px"></label>
+    <label>per row <input type="text" inputmode="numeric" id="perRow" value="26" style="width:60px"></label>
+    <label>eyes <input type="color" id="eyeCol" value="#000000"></label>
+    <label>background <input type="color" id="bgCol" value="#d3d3d3"></label>
+    <label><input type="checkbox" id="clear"> see-through</label>
+    <label><input type="checkbox" id="glow"> glow</label>
+    <img id="preview" alt="preview" class="prev">
+  </div>
+  <div class="row">
+    <label>seed <input type="text" inputmode="numeric" id="seed" value="234899046" style="width:130px"></label>
+    <button class="btn" id="seedReset">reset</button>
+    <span class="err" id="seedErr"></span>
+  </div>
+</div>
+
+<div class="pic" id="picBox"></div>
+<div class="row">
+  <button class="btn gold" id="save">save image</button>
+  <button class="btn" id="copyImg">copy image</button>
+</div>
+<div id="msgs"></div>
+
+<footer>
+  <p>I didn't crack anything, I just made an "eye" pleasing encoder and decoder for it. All the real work was done by these people:</p>
+  <ul>
+    <li><a href="https://github.com/Amon0x/noita-eyes">Amon0x/noita-eyes</a> - figured out how the deck changes after every letter and put the whole solve together</li>
+    <li>Chase Brower (<a href="https://github.com/camelCase12/noita-brief">camelCase12/noita-brief</a>) - first to publish the seed 234899046</li>
+    <li>the silmä community, especially Lymm, Pyry, Toboter and CodeWarrior0 - <a href="https://github.com/Lymm37/eye-messages/wiki">pattern and cipher research</a></li>
+    <li>Xkeeper0 - <a href="https://gist.github.com/Xkeeper0/a6eda18571ef889be291822c400cc6c8">eye transcoder</a></li>
+    <li>more research by <a href="https://github.com/ngraham20/NoitaCryptographyResearch">ngraham20</a>, <a href="https://github.com/hansborr/noita-eye-puzzle-scratchpad">hansborr</a>, <a href="https://github.com/trapperl/noita-eye-puzzle">trapperl</a>, <a href="https://github.com/lamia-zamia/Noita_eyes">lamia-zamia</a> and <a href="https://github.com/mvelzel/eye-vibe">mvelzel</a></li>
+  </ul>
+  <p>Noita is made by Nolla Games, this is just a fan thing.</p>
+</footer>
+</div>
+
+<script>
+const EYES = "E1\n201013223304041130232114313033004024000\n032041220001422242122220110003201341113\n310221044000200104040144142033022034241\n231313130031132120142231331441341441211\n014003212114130041110100241241004031001\n040331432341122101010040120412442442402\n13331220330103113111211210322314\n1310424224130304110203123204313\n\nW1\n311013223304041130232114313033004024004\n032041220001422242122220110003201341101\n020201044000104044040144142033022034131\n111213130001102020142231331441341441401\n212223303244000243231110221231031022043\n403431401222111340210301413341221330132\n02414221422203024200123212402323201403\n3101322112130203222200422310313224113\n\nE2\n121013223304041130232114313033004024004\n132041220001422242122220110003201341132\n302013230044210143001214140311024104223\n102441113222231403330130231010322441422\n014113030144102020311114241034232132112\n141120120040103022122402040000103221040\n001132210042231043242013103010200300221\n020142240312031330231000103310441201422\n034201043101100200124\n131402022020141322311\n\nW2\n301014304231111130103200114211142042144\n132041002441200222141013240022220120402\n110120210044012022014100202130013243312\n401130112010322313431422313213031100003\n143110223024224201021223142200103111223\n203401230041222213132220230242140211440\n122201000012143101233312010224203221\n011010101321231103032030241320322030\n\nE3\n221014304000100302220231222232144144211\n332041002222431341003242000010220042431\n313223312120134004141302310001231043130\n020020140002021212311100003112220110032\n140214222023042001214241211223104010034\n003021031300212210310000312332003240422\n001240241020232043043031224131312301142\n232311130211021020222341412113240321230\n001030124221224033003211024213133231001\n410210103300432031412111422330403400041\n04124012304\n0423010104\n\nW3\n111014304044023101033232120113240032023\n432041002342120301441212222401420211130\n033031134224144111303003142234042131112\n431413200210141202112431230203111430021\n103133214200230011143034143033110122120\n101132211120442310131321231020311022200\n120120123130011024014133021023002220044\n210312220001440122003232142141332131220\n120224022234203033120244040200\n002121100141102242103402411442\n\nE4\n101014304000100000010213233120142133003\n232041002222431212430430300110203421130\n101004223210034300144214224022200300022\n303411022313202403302030222441142010141\n143234300120242230110301302001040030130\n012332401341341302441301412412222303322\n212222143130302013102113102230003103232\n432331411032403200122103112431440120231\n12202423010131123221303\n3421210220100323034034\n\nW4\n301014304000100000010213233120140040002\n232041002222431212430430300110222113142\n211310214001032122241124300100131223313\n030221230132301430413420300032332421140\n040210240103202210243021012103012033232\n402211103132412102142440311122021431141\n204233241203302023301041204241012232101\n311140311421232122410240132440030221440\n224314114042121114140130\n020231000031000102140011\n\nE5\n111014304000100000010213233120143044133\n332041002222431212430430300110211112430\n101214223302024014144212222230212213233\n303411022401202041302002242420240341202\n014110114103111010240110204010013100130\n211211130110441211112403410122040041213\n102041041221134130133013243011042010221\n020203002240010120442311042111142031102\n131224220222041\n232442101331431\n";
+{
+const $ = id => document.getElementById(id);
+const N = 83, M = 2147483647, GAME_SEED = 234899046;
+
+// shufle the deck the same way the game does (park-miller + fisher-yates)
+function makeDeck(seed) {
+  const d = [...Array(N).keys()];
+  let s = seed;
+  for (let i = N - 1; i > 0; i--) {
+    s = Number(16807n * BigInt(s) % BigInt(M));
+    const j = Math.round(i * s / M);
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+let deck = makeDeck(GAME_SEED);
+
+const ALPHA = {};
+[..."zyxwvutsrqponmlkjihgfedcba"].forEach((c, i) => ALPHA[i] = c);
+ALPHA[26] = "."; ALPHA[27] = ","; ALPHA[28] = " "; ALPHA[33] = "?";
+[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].forEach((c, i) => ALPHA[47 + i] = c);
+[..."0123456789"].forEach((c, i) => ALPHA[73 + i] = c);
+const INDEX = {};
+for (const k in ALPHA) INDEX[ALPHA[k]] = +k;
+
+// after every letter: last card goes into the used slot, then interleave the halves
+function step(d, p) {
+  d.splice(p, 0, d.pop());
+  const a = d.slice(41), b = d.slice(0, 41), out = [];
+  for (let i = 0; i < N; i++) out.push(i % 2 ? b[i >> 1] : a[i >> 1]);
+  return out;
+}
+function encrypt(text) {
+  let d = deck.slice();
+  return [...text].map(c => { const p = INDEX[c], card = d[p]; d = step(d, p); return card; });
+}
+function decrypt(cards) {
+  let d = deck.slice();
+  return cards.map(c => { const p = d.indexOf(c); d = step(d, p); return p; });
+}
+
+// eye directions: 0 center 1 up 2 right 3 down 4 left
+// numpad keys map to the same direction (8 = up, 5 = center...)
+const NUMPAD = { 5: "0", 8: "1", 6: "2", 2: "3", 4: "4" };
+
+// each triangle is 3 eyes read as a base 5 number
+const ORDER = [[0, 1, 2], [2, 1, 0]];
+const tri = (t, k) => parseInt(ORDER[k % 2].map(i => t[i]).join(""), 5);
+function rowsToCards(rows) {
+  const cards = [];
+  for (let r = 0; r + 1 < rows.length; r += 2) {
+    const up = rows[r], lo = rows[r + 1];
+    let k = 0;
+    for (let x = 0; x < up.length; x += 3) {
+      if (x + 1 >= up.length || x >= lo.length) break;
+      cards.push(tri(up.slice(x, x + 2) + lo[x], k++));
+      if (x + 2 >= up.length || x + 2 >= lo.length) break;
+      cards.push(tri(up[x + 2] + lo.slice(x + 1, x + 3), k++));
+    }
+  }
+  return cards;
+}
+function cardsToRows(cards, w) {
+  const rows = [];
+  for (let s = 0; s < cards.length; s += w) {
+    let up = "", lo = "";
+    cards.slice(s, s + w).forEach((c, k) => {
+      const o = ORDER[k % 2], dg = [];
+      dg[o[0]] = "" + Math.floor(c / 25);
+      dg[o[1]] = "" + Math.floor(c / 5) % 5;
+      dg[o[2]] = "" + c % 5;
+      const cut = 2 - k % 2;
+      up += dg.slice(0, cut).join("");
+      lo += dg.slice(cut).join("");
+    });
+    rows.push(up, lo);
+  }
+  return rows;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// eye sprites, 11x7: middle, up, right, down, left
+const SPRITES = [
+  ["....###....", "..##...##..", ".#...#...#.", "#...###...#", ".#...#...#.", "..##...##..", "....###...."],
+  ["....###....", "..##.#.##..", ".#..###..#.", "#....#....#", ".#.......#.", "..##...##..", "....###...."],
+  ["....###....", "..##...##..", ".#....#..#.", "#....###..#", ".#....#..#.", "..##...##..", "....###...."],
+  ["....###....", "..##...##..", ".#.......#.", "#....#....#", ".#..###..#.", "..##.#.##..", "....###...."],
+  ["....###....", "..##...##..", ".#..#....#.", "#..###....#", ".#..#....#.", "..##...##..", "....###...."]
+];
+
+function render(list, size) {
+  const s = size || num("scale", 1, 16, 4), pad = 8, sx = 12, sy = 7, off = 6, gap = 14;
+  let w = 0, h = 0;
+  list.forEach(rows => {
+    rows.forEach((r, i) => w = Math.max(w, r.length * sx + (i % 2 ? off : 0)));
+    h += rows.length * sy + gap;
+  });
+  const c = document.createElement("canvas");
+  c.width = Math.max(w + pad * 2, 40) * s;
+  c.height = Math.max(h - gap + pad * 2, 20) * s;
+  const g = c.getContext("2d");
+  if (!$("clear").checked) { g.fillStyle = $("bgCol").value; g.fillRect(0, 0, c.width, c.height); }
+  const col = $("eyeCol").value;
+
+  function drawTo(ctx) {
+    ctx.fillStyle = col;
+    let y0 = pad;
+    list.forEach(rows => {
+      rows.forEach((row, i) => {
+        const y = y0 + i * sy;
+        const x0 = pad + (i % 2 ? off : 0);
+        [...row].forEach((d, n) => {
+          const spr = SPRITES[+d];
+          if (!spr) return;
+          spr.forEach((line, yy) => [...line].forEach((ch, xx) => {
+            if (ch == "#") ctx.fillRect((x0 + n * sx + xx) * s, (y + yy) * s, s, s);
+          }));
+        });
+      });
+      y0 += rows.length * sy + gap;
+    });
+  }
+  if ($("glow").checked) {
+    const layer = document.createElement("canvas");
+    layer.width = c.width; layer.height = c.height;
+    drawTo(layer.getContext("2d"));
+    g.save(); g.filter = `blur(${2 * s}px)`; g.globalAlpha = 0.6; g.drawImage(layer, 0, 0); g.restore();
+  }
+  drawTo(g);
+  return c;
+}
+
+// read a number box, out of range gets pushed to the nearest end
+function num(id, lo, hi, def) {
+  const v = parseInt($(id).value, 10);
+  if (isNaN(v)) return def;
+  return Math.min(hi, Math.max(lo, v));
+}
+// when you leave the box it shows the number that's actually used
+function fixBox(id, lo, hi, def) {
+  $(id).addEventListener("change", () => { $(id).value = num(id, lo, hi, def); });
+}
+fixBox("scale", 1, 16, 4);
+fixBox("perRow", 1, 200, 26);
+fixBox("seed", 1, M - 1, GAME_SEED);
+
+let current = [], canvas = null;
+function paint() {
+  if (!current.length) { $("picBox").innerHTML = ""; $("msgs").innerHTML = ""; canvas = null; return; }
+  canvas = render(current.map(m => m.rows));
+  $("picBox").innerHTML = `<img alt="eyes" src="${canvas.toDataURL("image/png")}" width="${canvas.width}" height="${canvas.height}">`;
+  $("msgs").innerHTML = current.map(m => `
+    <div class="box">
+      <div class="plain">${m.html}</div>
+      <details><summary class="small">eyes as numbers</summary>
+        <button class="btn" data-copy="${esc(m.rows.join("\n"))}">copy</button>
+        <pre>${esc(m.rows.join("\n"))}</pre>
+      </details>
+    </div>`).join("");
+}
+
+let tab = "enc";
+function runEnc() {
+  const lines = $("encIn").value.split(/\r?\n/).filter(l => l.length);
+  const bad = new Set();
+  lines.forEach(l => [...l].forEach(c => { if (!(c in INDEX)) bad.add(c); }));
+  if (bad.size) {
+    $("encErr").textContent = "can't do: " + [...bad].map(c => JSON.stringify(c)).join(" ");
+    current = []; paint(); return;
+  }
+  $("encErr").textContent = "";
+  const w = num("perRow", 1, 200, 26);
+  current = lines.map(l => ({ html: esc(l), rows: cardsToRows(encrypt(l), w) }));
+  paint();
+}
+function runDec() {
+  let err = "";
+  const groups = $("decIn").value.replace(/\r/g, "").split(/\n\s*\n/)
+    .map(g => g.split("\n").map(l => l.replace(/\s/g, "")).filter(l => l && !/[a-z]/i.test(l)))
+    .filter(g => g.length);
+  current = [];
+  groups.forEach((g, n) => {
+    if (g.some(l => /[^0-4]/.test(l))) { err += `message ${n + 1}: eyes are only 0-4. `; return; }
+    const rows = g;
+    const html = decrypt(rowsToCards(rows)).map(p => p in ALPHA ? esc(ALPHA[p]) : `<i title="unknown slot ${p}">[${p}]</i>`).join("");
+    current.push({ html: html || "…", rows });
+  });
+  $("decErr").textContent = err;
+  paint();
+}
+const run = () => tab == "enc" ? runEnc() : runDec();
+
+$("encIn").addEventListener("input", runEnc);
+$("decIn").addEventListener("input", runDec);
+// colors: only the small preview follows while you drag, the big picture waits till you let go
+function preview() {
+  $("preview").src = render([cardsToRows(encrypt("Yu"), 26)], 4).toDataURL();
+}
+["eyeCol", "bgCol"].forEach(id => {
+  $(id).addEventListener("input", preview);
+  $(id).addEventListener("change", () => { preview(); paint(); });
+});
+["clear", "glow"].forEach(id => $(id).addEventListener("change", () => { preview(); paint(); }));
+$("scale").addEventListener("input", paint);
+$("perRow").addEventListener("input", run);
+
+function press(k) {
+  const t = $("decIn"), a = t.selectionStart, b = t.selectionEnd;
+  t.setRangeText(k == "nl" ? "\n" : k, a, b, "end");
+  runDec();
+}
+// numpad works even with numlock off, the other numpad keys do nothing
+$("decIn").addEventListener("keydown", e => {
+  const m = e.code.match(/^Numpad(\d)$/);
+  if (m) { e.preventDefault(); if (NUMPAD[m[1]]) press(NUMPAD[m[1]]); }
+  else if (e.code == "NumpadEnter") { e.preventDefault(); press("nl"); }
+});
+
+// the 9 messages from the game
+const blocks = EYES.trim().split(/\n\s*\n/);
+$("presets").innerHTML = blocks.map((b, i) => `<button class="btn" data-p="${i}">${esc(b.split("\n")[0])}</button>`).join("");
+$("spoil").addEventListener("change", () => { $("presets").hidden = !$("spoil").checked; });
+$("presets").addEventListener("click", e => {
+  const p = e.target.dataset.p;
+  if (p == null) return;
+  $("decIn").value = blocks[+p];
+  runDec();
+});
+
+function setTab(name) {
+  tab = name;
+  $("tEnc").classList.toggle("on", name == "enc");
+  $("tDec").classList.toggle("on", name == "dec");
+  $("pEnc").hidden = name != "enc";
+  $("pDec").hidden = name != "dec";
+  run();
+}
+$("tEnc").addEventListener("click", () => setTab("enc"));
+$("tDec").addEventListener("click", () => setTab("dec"));
+
+function setSeed() {
+  const v = num("seed", 1, M - 1, GAME_SEED);
+  $("seedErr").textContent = v == GAME_SEED ? "" : "not the game seed";
+  deck = makeDeck(v);
+  preview();
+  run();
+}
+$("seed").addEventListener("input", setSeed);
+$("seedReset").addEventListener("click", () => { $("seed").value = GAME_SEED; setSeed(); });
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  navigator.clipboard.writeText(b.dataset.copy).then(() => b.textContent = "copied", () => b.textContent = "blocked");
+  setTimeout(() => b.textContent = "copy", 1200);
+});
+
+// inside claude the page has to ask to download, opened on its own a normal link does it
+let dl = null;
+window.claude?.use?.("downloads").then(d => { dl = d; }).catch(() => {});
+$("save").addEventListener("click", async () => {
+  if (!canvas) return;
+  const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+  try {
+    if (dl) {
+      await dl.save({ filename: "noita-eyes.png", data: blob });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "noita-eyes.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    $("save").textContent = "saved";
+  } catch (x) { $("save").textContent = "didn't save"; }
+  setTimeout(() => $("save").textContent = "save image", 1500);
+});
+$("copyImg").addEventListener("click", async () => {
+  if (!canvas) return;
+  try {
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    $("copyImg").textContent = "copied";
+  } catch (x) { $("copyImg").textContent = "browser said no"; }
+  setTimeout(() => $("copyImg").textContent = "copy image", 1500);
+});
+
+preview();
+runEnc();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#encIn,#decIn,#scale,#perRow,#eyeCol,#bgCol,#clear,#glow,#seed').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
